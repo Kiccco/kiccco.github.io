@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vin projekt — CAN sniffer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #1c2127;
+            --soft: #444b54;
+            --muted: #7a828b;
+            --line: #e3e6ea;
+            --accent: #c2410c;       /* topla industrijska oranžna */
+            --accent-soft: #fbf1ea;
+            --band: #20272f;         /* temno sivo-modra glava */
+            --bg: #ffffff;
+            --display: "Archivo", system-ui, sans-serif;
+            --body: "Source Serif 4", Georgia, serif;
+            --code-font: "JetBrains Mono", Consolas, Monaco, monospace;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: #f4f5f7;
+            color: var(--ink);
+            font-family: var(--body);
+            font-size: 18px;
+            line-height: 1.72;
+        }
+
+        /* ---------- glava ---------- */
+        .masthead {
+            background: var(--band);
+            color: #fff;
+            border-bottom: 4px solid var(--accent);
+        }
+        .masthead__inner {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 46px 28px 40px;
+        }
+        .kicker {
+            font-family: var(--display);
+            font-weight: 600;
+            font-size: 0.72rem;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin: 0 0 14px;
+        }
+        .masthead h1 {
+            font-family: var(--display);
+            font-weight: 700;
+            font-size: clamp(2rem, 6vw, 3rem);
+            line-height: 1.08;
+            letter-spacing: -0.01em;
+            margin: 0 0 10px;
+        }
+        .masthead p {
+            margin: 0;
+            color: #b9c0c8;
+            font-size: 1.05rem;
+        }
+
+        /* ---------- vsebina ---------- */
+        .sheet {
+            max-width: 780px;
+            margin: 0 auto;
+            background: var(--bg);
+            padding: 8px 28px 64px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+
+        p { margin: 0 0 1.15em; color: var(--soft); }
+
+        h2 {
+            font-family: var(--display);
+            font-weight: 600;
+            font-size: 1.55rem;
+            letter-spacing: -0.01em;
+            margin: 46px 0 14px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--line);
+        }
+        h3 {
+            font-family: var(--display);
+            font-weight: 500;
+            font-size: 1.2rem;
+            margin: 30px 0 12px;
+        }
+        b, strong { font-weight: 600; color: var(--ink); }
+
+        .lead { font-size: 1.12rem; color: var(--ink); }
+
+        figure { margin: 30px 0; }
+        figure img {
+            display: block;
+            max-width: 100%;
+            max-height: 400px;
+            width: auto;
+            height: auto;
+            margin: 0 auto; 
+            border-radius: 6px;
+            border: 1px solid var(--line);
+        }
+        figcaption {
+            font-family: var(--display);
+            font-weight: 500;
+            font-size: 0.82rem;
+            color: var(--muted);
+            margin-top: 10px;
+            padding-left: 12px;
+            border-left: 3px solid var(--accent);
+        }
+
+        /* ---------- video kontejner ---------- */
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 razmerje */
+            height: 0;
+            overflow: hidden;
+            max-width: 100%;
+            background: #000;
+            border-radius: 6px;
+            border: 1px solid var(--line);
+            margin: 24px 0;
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        /* ---------- kosovnica ---------- */
+        .bom {
+            background: #fafbfc;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 6px 20px;
+            margin: 26px 0;
+        }
+        .bom__head {
+            font-family: var(--display);
+            font-weight: 600;
+            font-size: 0.74rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 14px 0 10px;
+            border-bottom: 1px solid var(--line);
+        }
+        .bom ul { list-style: none; margin: 0; padding: 0; }
+        .bom li {
+            display: flex;
+            align-items: baseline;
+            gap: 14px;
+            padding: 11px 0;
+            border-bottom: 1px solid var(--line);
+        }
+        .bom li:last-child { border-bottom: 0; }
+        .bom .num {
+            font-family: var(--display);
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: var(--accent);
+            min-width: 24px;
+        }
+
+        /* ---------- specifikacije ---------- */
+        .specs {
+            background: #fafbfc;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 6px 20px;
+            margin: 26px 0;
+        }
+        .specs__head {
+            font-family: var(--display);
+            font-weight: 600;
+            font-size: 0.74rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 14px 0 10px;
+            border-bottom: 1px solid var(--line);
+        }
+        .specs ul { list-style: none; margin: 0; padding: 0; }
+        .specs li {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 16px;
+            padding: 11px 0;
+            border-bottom: 1px solid var(--line);
+        }
+        .specs li:last-child { border-bottom: 0; }
+        .specs .key { color: var(--soft); }
+        .specs .val {
+            font-family: var(--display);
+            font-weight: 600;
+            color: var(--ink);
+            white-space: nowrap;
+        }
+
+        /* ---------- opomba ---------- */
+        .note {
+            background: var(--accent-soft);
+            border-left: 4px solid var(--accent);
+            border-radius: 0 6px 6px 0;
+            padding: 16px 20px;
+            margin: 28px 0;
+        }
+        .note p { margin: 0; font-size: 0.98rem; }
+        .note .tag {
+            display: block;
+            font-family: var(--display);
+            font-weight: 600;
+            font-size: 0.72rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 6px;
+        }
+
+        /* ---------- C koda in blok za kodo ---------- */
+        code {
+            font-family: var(--code-font);
+            font-size: 0.85em;
+            background-color: #f0f2f5;
+            color: #c2410c;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid #e1e4e8;
+        }
+
+        .code-block {
+            background-color: var(--band);
+            border-radius: 8px;
+            margin: 24px 0;
+            overflow: hidden;
+            border: 1px solid #333d47;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .code-block__head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #171c21;
+            padding: 8px 16px;
+            font-family: var(--display);
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #8c96a3;
+            border-bottom: 1px solid #2a323d;
+        }
+
+        .code-block pre {
+            margin: 0;
+            padding: 18px 20px;
+            overflow-x: auto;
+            font-family: var(--code-font);
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: #e6edf3;
+        }
+
+        .code-block pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            border: none;
+            font-size: inherit;
+        }
+
+        .code-block .keyword { color: #ff7b72; font-weight: 600; }
+        .code-block .type { color: #79c0ff; }
+        .code-block .number { color: #a5d6ff; }
+        .code-block .comment { color: #8b949e; font-style: italic; }
+        .code-block .member { color: #d2a8ff; }
+        .code-block .string { color: #a5d6ff; }
+        .code-block .character { color: #a5d6ff; }
+
+        footer {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 22px 28px 48px;
+            font-family: var(--display);
+            font-size: 0.78rem;
+            letter-spacing: 0.1em;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        a { color: var(--accent); }
+
+        @media (max-width: 560px) {
+            .masthead__inner, .sheet { padding-left: 20px; padding-right: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="masthead">
+        <div class="masthead__inner">
+            <p class="kicker">Vin projekt</p>
+            <h1>CAN sniffer</h1>
+            <p>Kristjan Kumlanc · junij 2026</p>
+        </div>
+    </header>
+
+    <article class="sheet">
+        <h2>Uvod</h2>
+        <p class="lead">
+            Pred kratkim me je začelo zanimati, kako med seboj komunicirajo ECU in ostali sistemi v mojem avtu, vendar z navadnim OBD2 skenerjem nisem mogel doseči tega, kar sem si želel. Zato sem se odločil izdelati svoj CAN sniffer za poznejšo analizo oziroma reverse inženiring komunikacije.
+        </p>
+
+        <figure>
+            <img src="vinjpg.jpg" alt="Vin projekt">
+            <figcaption>Sestavljen CAN sniffer.</figcaption>
+        </figure>
+
+        <h3>Sestavni deli</h3>
+        <p>Za izdelavo snifferja sem uporabil naslednje komponente:</p>
+        <div class="bom">
+            <div class="bom__head">V projekt je bilo vključeno</div>
+            <ul>
+                <li><span class="num">01</span><span>STM32F103C8T6 Blue Pill</span></li>
+                <li><span class="num">02</span><span>Bluetooth modul HC-05</span></li>
+                <li><span class="num">03</span><span>MCP2551 (CAN transceiver)</span></li>
+                <li><span class="num">04</span><span>DC-DC Buck converter 12&nbsp;V do 5&nbsp;V</span></li>
+                <li><span class="num">05</span><span>OBD2 priključek</span></li>
+            </ul>
+        </div>
+        <p>Signal potuje od vozila do računalnika po naslednji poti: vodilo CAN v avtu → priključek OBD2 → pretvornik MCP2551 → krmilnik STM32 (vgrajeni CAN) → modul HC-05 (UART in Bluetooth) → računalnik. V nadaljevanju so po vrsti opisani posamezni členi te verige.</p>
+
+        <h2>Demonstracija delovanja</h2>
+        <figure>
+            <div class="video-container">
+                <iframe src="https://www.youtube.com/embed/C1zDqyX5pXA" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            </div>
+            <figcaption>Prikaz delovanja CAN snifferja v praksi.</figcaption>
+        </figure>
+
+        <h2>Nekaj o OBD2</h2>
+        <p>Zgodovina diagnostike vozil se je začela v 80. letih z različnimi lastniškimi sistemi, v zgodnjih 90. letih pa je v ZDA postala obvezna prva generacija OBD (OBD-I). Leta 1996 je v ZDA stopil v veljavo bistveno strožji standard OBD2, ki pa sprva ni nujno temeljil na vodilu CAN. Šele od leta 2008 naprej je vodilo CAN postalo zakonsko obvezen protokol za vsa vozila s standardom OBD2 (v ZDA). Sistem se uporablja predvsem za diagnostiko vozil, na primer za branje napak, spremljanje parametrov motorja in podobno. Čeprav obstajajo standardizirana sporočila (t. i. standardni PID-i), nekateri proizvajalci teh standardov ne upoštevajo v celoti in za naprednejše funkcije uporabljajo svoje lastne, specifične protokole.</p>
+        <p>Če pogledamo priključek OBD2, za naš CAN sniffer potrebujemo le štiri pine: ozemljitev (GND), 12&nbsp;V, CAN High in CAN Low. Ostali pini za delovanje niso potrebni.</p>
+        <figure>
+            <img src="obd2svg.svg" alt="Razpored pinov OBD2" id="obd2">
+            <figcaption>Razpored pinov priključka OBD2.</figcaption>
+        </figure>
+
+        <h2>MCP2551 — pretvornik CAN</h2>
+        <p>MCP2551 je oddajnik-sprejemnik (transceiver) za CAN in skrbi za fizično plast vodila. Vgrajeni krmilnik CAN v STM32 dela z logičnimi nivoji (signala RX in TX, 0&nbsp;V/3,3&nbsp;V), po samem vodilu CAN pa potekata dva diferencialna signala, CAN High in CAN Low. MCP2551 logična signala pretvarja v diferencialna in obratno ter tako STM32 sploh omogoči, da »sliši« in oddaja promet na vodilu.</p>
+        <p>Dobro je vedeti, da se MCP2551 napaja s 5&nbsp;V. Pin CAN_RX na čipu STM32F103 je sicer 5&nbsp;V toleranten, na vhodu TXD pa modul pri 5&nbsp;V napajanju pričakuje logično »1« šele pri pribl. 3,5&nbsp;V, kar je nad 3,3&nbsp;V iz STM32. Zato nekateri raje uporabijo transceiver za 3,3&nbsp;V (npr. SN65HVD230), v praksi pa MCP2551 pogosto deluje tudi z Blue Pill.</p>
+
+        <h2>STM32 Blue Pill — krmilnik</h2>
+        <p>
+            Potreboval sem majhen in energijsko učinkovit mikrokontroler in Blue Pill je ravno to. Gre za razvojno ploščo s čipom <b>STM32F103C8T6</b>, ki je cenovno ugodna in po dimenzijah zelo majhna, vendar je proizvajalec ST uradno ne podpira. Glavna prednost je, da hkrati podpira <b>CAN protokol</b> in vsaj dva <b>U(S)ART</b> vmesnika, zaradi česar je idealna za moj projekt.
+        </p>
+
+        <figure>
+            <img src="bluepill.jpg" alt="Blue Pill">
+            <figcaption>STM32F103C8T6 »Blue Pill«.</figcaption>
+        </figure>
+
+        <h3>Nastavitve v STM32CubeMX</h3>
+        <p>Kot sem že omenil, Blue Pill ni uradna razvojna plošča proizvajalca ST, zato je pri ustvarjanju novega projekta v CubeIDE ne najdemo med pripravljenimi ploščami. Pred začetkom programiranja jo je treba ročno nastaviti, kot je opisano na tej <a href="https://www.instructables.com/Setting-Up-Blue-Pill-Board-in-STM32CubeIDE/">povezavi</a>.</p>
+        <figure>
+            <img src="pinout.JPG" alt="Pinout" id="pinout">
+            <figcaption>Razporeditev pinov (pinout) v STM32CubeMX.</figcaption>
+        </figure>
+
+        <p>Da bo mikrokontroler pravilno prejemal podatke iz vodila CAN, sem morala nastaviti naslednje parametre:</p>
+        <div class="specs">
+            <div class="specs__head">Bit Timings Parameters</div>
+            <ul>
+                <li><span class="key">Prescaler</span><span class="val">4</span></li>
+                <li><span class="key">Time Quanta in Bit Segment 1</span><span class="val">13 Times</span></li>
+                <li><span class="key">Time Quanta in Bit Segment 2</span><span class="val">4 Times</span></li>
+                <li><span class="key">Baud Rate</span><span class="val">500000 bit/s</span></li>
+            </ul>
+        </div>
+        <p>V zavihku Clock Configuration je treba nastaviti tudi APB1 peripheral clock na 36&nbsp;MHz.</p>
+        <figure>
+            <img src="clockconfig.JPG" alt="Clock config">
+            <figcaption>Clock config v STM32CubeMX.</figcaption>
+        </figure>
+        <p>Na sliki je razvidno tudi, da sta omogočena pina PB10 in PB11 za UART, ki ga potrebujemo za povezavo z modulom HC-05 (več v naslednjem razdelku). Če bi modul uporabljal drug protokol, na primer SPI, bi izbrali druge pine.</p>
+
+        <h2>HC-05 — brezžična povezava</h2>
+        <p>HC-05 je modul za Bluetooth Classic. Prek vmesnika UART sprejema podatke od STM32 in jih kot navidezna serijska vrata (profil SPP) posreduje računalniku. Tako lahko prejete okvirje CAN spremljamo brezžično, brez stalne fizične povezave z avtom.</p>
+
+        <div class="note">
+            <span class="tag">Pomembno</span>
+            <p>Potrebno je poudariti, da mora biti HC-05 <b>Bluetooth Classic</b> in ne <b>BLE (Low Energy)</b>. Bluetooth Classic omogoča komunikacijo z navadnim PC, medtem ko na BLE tega ni mogoče napraviti.</p>
+        </div>
+
+        <p>Baud rate je pri tem lahko poljuben, paziti moramo le, da je enak na STM32 in na modulu. Privzeto je običajno 9600&nbsp;bit/s (spremenimo ga z AT-ukazi), v mojem primeru pa sem uporabil 38400&nbsp;bit/s.</p>
+        <div class="specs">
+            <div class="specs__head">Basic Parameters</div>
+            <ul>
+                <li><span class="key">Baud Rate</span><span class="val">38400 bit/s</span></li>
+                <li><span class="key">Word Length</span><span class="val">8 Bits (including Parity)</span></li>
+                <li><span class="key">Parity</span><span class="val">None</span></li>
+                <li><span class="key">Stop Bits</span><span class="val">1</span></li>
+            </ul>
+        </div>
+
+        <h2>Koda</h2>
+        <h3>Definicija strukture in spremenljivk</h3>
+        <p>Preden lahko sprejemamo sporočila, moramo definirati strukturo <code>CAN_Frame</code>, v katero shranjujemo podatke o posameznem prejetem CAN okvirju (ID, podatkovne bajte, dolžino in informacijo o tem, ali gre za razširjeni ID). Poleg tega inicializiramo globalni medpomnilnik <code>can_buffer</code> ter zastavico <code>can_flag</code> s ključno besedo <code>volatile</code>.</p>
+        <p>Ključna beseda <code>volatile</code> prevajalniku sporoči, da se vrednosti teh spremenljivk lahko spremenijo kadar koli zunaj glavnega toka programa (tj. znotraj prekinitvene funkcije). Zastavica <code>can_flag</code> deluje kot preprosta sinhronizacija: ko v prekinitvi prejmemo novo sporočilo, zapišemo podatke v <code>can_buffer</code> in postavimo <code>can_flag = 1</code>. Glavna zanka preveri to zastavico, prebere podatke ter jo ponastavi na <code>0</code>, s čimer preprečimo prepisovanje in izgubo neobdelanih bajtov, preden se ti uspešno pošljejo naprej.</p>
+
+        <div class="code-block">
+            <div class="code-block__head">
+                <span>C / STM32 HAL</span>
+                <span>main.c (Privatne spremenljivke)</span>
+            </div>
+            <pre><code><span class="keyword">typedef struct</span> {
+    <span class="type">uint32_t</span> id;
+    <span class="type">uint8_t</span> data[<span class="number">8</span>];
+    <span class="type">uint8_t</span> len;
+    <span class="type">uint8_t</span> is_extended;
+} <span class="type">CAN_Frame</span>;
+
+<span class="keyword">volatile</span> <span class="type">CAN_Frame</span> can_buffer;
+<span class="keyword">volatile int</span> can_flag = <span class="number">0</span>;</code></pre>
+        </div>
+
+        <h3>CAN Filter in inicializacija</h3>
+        <p>Nastaviti moramo tudi CAN filter. V filtru določimo, kateri promet želimo obravnavati – ali so to le posamezni paketi z določenim ID-jem ali pa sprejmemo vse pakete. To naredimo s strukturo <code>CAN_FilterTypeDef</code> iz knjižnice HAL. Za sniffanje bosta <code>FilterId</code> in <code>FilterMask</code> nastavljeni na 0.</p>
+        
+        <div class="code-block">
+            <div class="code-block__head">
+                <span>C / STM32 HAL</span>
+                <span>main.c (Inicializacija)</span>
+            </div>
+            <pre><code><span class="type">CAN_FilterTypeDef</span> filter;
+
+filter.<span class="member">FilterBank</span> = <span class="number">0</span>;
+filter.<span class="member">FilterMode</span> = CAN_FILTERMODE_IDMASK;
+filter.<span class="member">FilterScale</span> = CAN_FILTERSCALE_32BIT;
+
+filter.<span class="member">FilterIdHigh</span> = <span class="number">0x0000</span>;
+filter.<span class="member">FilterIdLow</span> = <span class="number">0x0000</span>;
+filter.<span class="member">FilterMaskIdHigh</span> = <span class="number">0x0000</span>;
+filter.<span class="member">FilterMaskIdLow</span> = <span class="number">0x0000</span>;
+
+filter.<span class="member">FilterFIFOAssignment</span> = CAN_RX_FIFO0;
+filter.<span class="member">FilterActivation</span> = ENABLE;
+
+HAL_CAN_ConfigFilter(&hcan, &filter);
+
+HAL_CAN_Start(&hcan);
+
+HAL_CAN_ActivateNotification(&hcan, CAN_IT_RX_FIFO0_MSG_PENDING);</code></pre>
+        </div>
+
+        <p>Pred glavno zanko pokličemo naslednje funkcije:</p>
+        <ul>
+            <li><code>HAL_CAN_ConfigFilter(...)</code> — zapiše nastavitve filtra v CAN modul.</li>
+            <li><code>HAL_CAN_Start(...)</code> — zažene delovanje vmesnika CAN.</li>
+            <li><code>HAL_CAN_ActivateNotification(...)</code> — omogoči prekinitev ob prejetem sporočilu v FIFO0.</li>
+        </ul>
+
+        <h3>Sprejemanje in pošiljanje podatkov</h3>
+        <p>Sprejem paketov poteka prek prekinitvene funkcije (callback) <code>HAL_CAN_RxFifo0MsgPendingCallback</code>, ki se sproži samodejno ob vsakem novem sporočilu na vodilu CAN. Podatke (ID, dolžino ter same bajte) preberemo iz spremenljivke <code>rxHeader</code> in jih zapišemo v globalni odmični pomnilnik <code>can_buffer</code>, nato pa postavimo zastavico <code>can_flag = 1</code>.</p>
+
+        <div class="code-block">
+            <div class="code-block__head">
+                <span>C / STM32 HAL</span>
+                <span>main.c (Callback)</span>
+            </div>
+            <pre><code><span class="keyword">void</span> <span class="type">HAL_CAN_RxFifo0MsgPendingCallback</span>(CAN_HandleTypeDef *hcan)
+{
+    CAN_RxHeaderTypeDef rxHeader;
+    uint8_t data[<span class="number">8</span>];
+
+    HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rxHeader, data);
+
+    <span class="keyword">if</span> (rxHeader.IDE == CAN_ID_EXT) {
+        can_buffer.id = rxHeader.ExtId;
+        can_buffer.is_extended = <span class="number">1</span>;
+    } <span class="keyword">else</span> {
+        can_buffer.id = rxHeader.StdId;
+        can_buffer.is_extended = <span class="number">0</span>;
+    }
+
+    can_buffer.len = rxHeader.DLC;
+    <span class="keyword">for</span>(<span class="keyword">int</span> i = <span class="number">0</span>; i < rxHeader.DLC; i++)
+        can_buffer.data[i] = data[i];
+
+    can_flag = <span class="number">1</span>;
+}</code></pre>
+        </div>
+
+        <p>V glavni zanki <code>while(1)</code> preverjamo zastavico <code>can_flag</code>. Ko je sporočilo prejeto, ga pretvorimo v standardni ASCII format (npr. <code>t123411223344\r</code> za standardni ID oz. <code>T...</code> za razširjeni ID) ter ga prek vmesnika UART3 in Bluetooth modula HC-05 pošljemo na računalnik. Ob vsakem uspešno poslanem paketu utripne tudi vgrajena LED dioda na pinu <code>PC13</code>.</p>
+
+        <div class="code-block">
+            <div class="code-block__head">
+                <span>C / STM32 HAL</span>
+                <span>main.c (Glavna zanka)</span>
+            </div>
+            <pre><code><span class="keyword">if</span> (can_flag)
+{
+    can_flag = <span class="number">0</span>;
+
+    uint32_t id = can_buffer.id;
+    uint8_t is_ext = can_buffer.is_extended;
+    uint8_t len_data = can_buffer.len;
+    uint8_t data[<span class="number">8</span>];
+    <span class="keyword">for</span>(<span class="keyword">int</span> i = <span class="number">0</span>; i < len_data; i++)
+        data[i] = can_buffer.data[i];
+
+    <span class="type">char</span> msg[<span class="number">32</span>];
+    <span class="keyword">int</span> len = <span class="number">0</span>;
+
+    <span class="keyword">if</span> (is_ext) {
+        len += sprintf(msg + len, <span class="string">"T%08lX%d"</span>, id, len_data);
+    } <span class="keyword">else</span> {
+        len += sprintf(msg + len, <span class="string">"t%03lX%d"</span>, id, len_data);
+    }
+
+    <span class="keyword">for</span> (<span class="keyword">int</span> i = <span class="number">0</span>; i < len_data; i++) {
+        len += sprintf(msg + len, <span class="string">"%02X"</span>, data[i]);
+    }
+
+    msg[len++] = <span class="character">'\r'</span>;
+
+    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    HAL_UART_Transmit(&huart3, (uint8_t*)msg, len, <span class="number">10</span>);
+}</code></pre>
+        </div>
+
+        <h2>Analiza paketov s SavvyCAN</h2>
+        <p>Za analizo in spremljanje prejetih paketov v živo bomo uporabili odprtokodni program <a href="https://savvycan.com/">SavvyCAN</a>. Program omogoča odlično preglednost paketov in izris poljubnih grafov glede na izbrane podatke, kar bistveno olajša obratni inženiring protokola.</p>
+        
+        <h3>Dodajanje nove povezave</h3>
+        <p>Za povezavo snifferja s SavvyCAN sledimo naslednjim korakom:</p>
+        <ul>
+            <li>V meniju izberemo <b>Connection</b> → <b>Open Connection Window</b>.</li>
+            <li>Kliknemo na gumb <b>Add New Device Connection</b>.</li>
+            <li>Kot vrsto povezave (Connection Type) izberemo <b>SLCAN</b>.</li>
+            <li>Izberemo ustrezna serijska vrata (<b>COM port</b>), ki ustrezajo naši ustvarjeni Bluetooth povezavi z modulom HC-05.</li>
+            <li>Nastavimo enako hitrost osveževanja (Baud Rate), kot smo jo nastavili v kodi (npr. 38400 bit/s), ter shranimo nastavitve.</li>
+        </ul>
+
+        <figure>
+            <img src="savvy_nova_povezava.jpg" alt="SavvyCAN nova povezava">
+            <figcaption>Dodajanje nove SLCAN povezave in izbira COM porta v SavvyCAN.</figcaption>
+        </figure>
+
+        <p>Tako lahko s SavvyCAN snifamo promet. Tukaj imam par primerov, ki sem jih posnel:</p>
+        <ul>
+            <li><a href="punto.csv">punto.csv</a></li>
+            <li><a href="punto2.csv">punto2.csv</a></li>
+            <li><a href="punto3.csv">punto3.csv</a></li>
+        </ul>
+
+        <h2>Zaključek</h2>
+        <p>Z analizo posnetih podatkov in obratnim inženiringom CAN sporočil lahko iz obstoječega prometa razberemo uporabne parametre vozila. Med drugim lahko spremljamo:</p>
+        <ul>
+            <li><b>Podatke o vožnji:</b> Hitrost vozila, obrate motorja (RPM) ter pritisk pedala za plin.</li>
+            <li><b>Stanje senzorjev in sistemov:</b> Temperature tekočin, status stikal (npr. smerniki, luči) ali odprtost vrat.</li>
+            <li><b>Prikaz na lastnih napravah:</b> Razbrane podatke lahko uporabimo za izdelavo lastnih digitalnih zaslonov (npr. z Arduino ali Raspberry Pi) ali po meri prilagojenih merilnikov.</li>
+        </ul>
+
+    </article>
+
+    <footer>Vin projekt — CAN sniffer</footer>
+</body>
+</html>
